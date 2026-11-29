@@ -146,33 +146,34 @@ The title font size scales automatically — smaller text for longer titles.
 
 Ryder emits Schema.org JSON-LD blocks in the `<head>` of every page. These are the annotations that AI search tools, Google's rich-result system, and modern crawlers use to understand your content.
 
-### WebPage (homepage)
+### WebSite (homepage)
 
-The home page gets a `WebPage` schema with full authorship and publisher data:
+The home page gets a `WebSite` block, the one Google reads for the site name in results:
 
 ```json
 {
-  "@context": "https://schema.org/",
-  "@type": "WebPage",
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "@id": "https://example.com/#website",
   "name": "My Site",
+  "alternateName": "The home page title, when it differs",
   "url": "https://example.com/",
+  "description": "The site description.",
   "inLanguage": "en",
-  "isFamilyFriendly": "true",
-  "copyrightYear": "2025",
-  "copyrightHolder": "Your Name",
-  "author": { "@type": "Person", "name": "Your Name", "email": "you@example.com", "url": "https://example.com/" },
-  "publisher": { "@type": "Organization", "name": "Your Name", "url": "https://example.com/", "logo": "..." }
+  "author": { "@type": "Person", "name": "Your Name", "url": "https://example.com/" },
+  "publisher": { "@type": "Organization", "@id": "https://example.com/#organization", "name": "Your Name", "url": "https://example.com/" }
 }
 ```
 
-### Organization (homepage)
+### Site entity (homepage)
 
-Alongside the `WebPage` block, the home page also gets an `Organization` schema — the entity-level signal that tells search engines and AI who publishes the site:
+Alongside the `WebSite` block, the home page gets the site-wide entity, an `Organization` unless `params.schema.type` says otherwise. It tells search engines and AI who publishes the site, and every page names it as `publisher` by its `@id`:
 
 ```json
 {
   "@context": "https://schema.org",
   "@type": "Organization",
+  "@id": "https://example.com/#organization",
   "url": "https://example.com/",
   "logo": "https://example.com/images/logo.png",
   "name": "My Site",
@@ -180,26 +181,34 @@ Alongside the `WebPage` block, the home page also gets an `Organization` schema 
 }
 ```
 
-### BlogPosting (all other pages)
+### BlogPosting (regular pages)
 
-Every non-home page gets a `BlogPosting` schema — article-level metadata that powers rich snippets and AI citation attribution:
+Regular pages get a `BlogPosting` block, article-level metadata for rich snippets and AI citation attribution. Set `schemaType` in front matter, or `params.schema.pageType` site-wide, to use another type such as `Article` or `WebPage`.
 
 ```json
 {
-  "@context": "http://schema.org",
+  "@context": "https://schema.org",
   "@type": "BlogPosting",
   "headline": "My Article Title",
   "url": "https://example.com/posts/my-article/",
+  "mainEntityOfPage": { "@type": "WebPage", "@id": "https://example.com/posts/my-article/" },
   "datePublished": "2025-01-15T10:00:00-08:00",
   "dateModified": "2025-01-20T10:00:00-08:00",
   "inLanguage": "en",
-  "isFamilyFriendly": "true",
   "author": { "@type": "Person", "name": "Your Name" },
-  "publisher": { "@type": "Organization", "name": "Your Name", "logo": "..." },
+  "publisher": { "@type": "Organization", "@id": "https://example.com/#organization", "name": "Your Name" },
   "description": "Short description of the article.",
   "keywords": ["tag1", "tag2"]
 }
 ```
+
+### CollectionPage (sections, taxonomies, terms)
+
+List pages get a `CollectionPage` with a `name`, its URL as `@id`, a `dateModified` and the page description. They are lists of other pages, so they don't claim to be articles.
+
+### One description everywhere
+
+`<meta name="description">`, `og:description`, `twitter:description` and the JSON-LD blocks all use one value: front matter `description`, then the summary (whitespace collapsed, cut to the last full sentence within 160 characters), then `params.taxonomyDescription` on a term page, then the site description.
 
 Front matter fields that feed directly into this schema:
 
@@ -271,9 +280,9 @@ Here is what a typical Ryder post's `<head>` delivers to search engines and AI c
 - `og:url`, `og:title`, `og:description`, `og:image`, `og:type`
 - `article:published_time`, `article:modified_time`, `article:tag`
 - `twitter:card`, `twitter:title`, `twitter:description`, `twitter:image`
-- JSON-LD: BlogPosting (authorship, dates, keywords, full article body)
-- JSON-LD: BreadcrumbList (section + category trails)
-- JSON-LD: WebPage + Organization (home page only)
+- JSON-LD: BlogPosting (authorship, dates, keywords)
+- JSON-LD: BreadcrumbList (the section trail)
+- JSON-LD: WebSite + the site entity (home page only)
 - JSON-LD: Recipe (recipe pages only)
 
 All of this is built from the content and config you have already written — no extra front matter, no third-party plugins, no CDN calls.
@@ -285,6 +294,5 @@ All of this is built from the content and config you have already written — no
 - **Write a good description.** Set `description` in front matter for important pages. It shows in both meta tags and JSON-LD.
 - **Use tags.** Tags become `article:tag` OG properties and `keywords` in your `BlogPosting` JSON-LD.
 - **Add a featured image.** Name it with `feature`, `cover`, or `thumbnail` in the filename and place it in the page bundle. It becomes the `og:image`, Twitter card image, and schema image.
-- **Set your author name and email** in `[params.author]` in `hugo.toml` — these flow into every schema block as `Person` and `Organization` entities.
+- **Set your author name and email** in `[params.author]` in `hugo.toml` — these flow into every schema block as the `Person` author and the publisher entity.
 - **Set your Twitter/X handle** via `[params.social].twitter` to get `twitter:site` on every page.
-- **Use `categories` in front matter** — they generate a second `BreadcrumbList` from the taxonomy path.

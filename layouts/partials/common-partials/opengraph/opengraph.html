@@ -9,7 +9,7 @@
   <meta property="og:title" content="{{ . }}" />
 {{- end }}
 
-{{- with or (.Description | plainify | htmlUnescape | chomp) (.Summary | plainify | htmlUnescape | chomp) (site.Params.description | plainify | htmlUnescape | chomp) }}
+{{- with partial "utils/page-description.html" . }}
   <meta property="og:description" content="{{ . }}" />
 {{- end }}
 

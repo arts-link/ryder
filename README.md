@@ -10,7 +10,7 @@ Named after a late Rhodesian Ridgeback/Mastiff companion.
 
 > An open source project by **[Arts-Link](https://www.arts-link.com)**, maintained by **[Ben Strawbridge](https://www.benstrawbridge.com)**.
 
-> **Current release: [Ryder v0.5.0](https://github.com/arts-link/ryder/releases/tag/v0.5.0)** — an SEO and heading-semantics pass. **One behaviour change for every site:** the breadcrumb trail no longer ends in a link to the current page, and a top-level page renders no trail at all — see [Breadcrumbs](#breadcrumbs). The wordmark is no longer an `<h1>`, so pages ship one `<h1>` instead of two; a categorised page emits one `BreadcrumbList` instead of two; and two new params, [`titleShort`](#page-titles--titleshort) and [`taxonomyDescription`](#taxonomy-descriptions), fix truncated SERP titles and duplicate meta descriptions on taxonomy pages. v0.4.3 was a dependency-maintenance patch. The v0.4.0 feature release adds a semantic colour token layer, consolidates six accent colours into one, and ships three new components plus a [design-system page](https://arts-link.github.io/ryder/docs/design-system/) — see the [v0.4.0 migration guide](docs/migration/v0.4.0.md). Sites upgrading from v0.2.5 should still follow the [v0.3.0 migration guide](docs/migration/v0.3.0.md) first, and review the [changelog](CHANGELOG.md) before upgrading.
+> **Current release: [Ryder v0.5.2](https://github.com/arts-link/ryder/releases/tag/v0.5.2)** — SEO fixes: one description feeds the meta tag, Open Graph, Twitter and JSON-LD, and list pages are marked up as `CollectionPage` instead of `BlogPosting`. Structured data changes on every page, so validate a few with Google's Rich Results Test after upgrading; see the [changelog](CHANGELOG.md#v052). v0.5.1 fixed mobile header overflow and `hideAsideBar`. v0.5.0 was an SEO and heading-semantics pass. **One behaviour change for every site:** the breadcrumb trail no longer ends in a link to the current page, and a top-level page renders no trail at all — see [Breadcrumbs](#breadcrumbs). The wordmark is no longer an `<h1>`, so pages ship one `<h1>` instead of two; a categorised page emits one `BreadcrumbList` instead of two; and two new params, [`titleShort`](#page-titles--titleshort) and [`taxonomyDescription`](#taxonomy-descriptions), fix truncated SERP titles and duplicate meta descriptions on taxonomy pages. v0.4.3 was a dependency-maintenance patch. The v0.4.0 feature release adds a semantic colour token layer, consolidates six accent colours into one, and ships three new components plus a [design-system page](https://arts-link.github.io/ryder/docs/design-system/) — see the [v0.4.0 migration guide](docs/migration/v0.4.0.md). Sites upgrading from v0.2.5 should still follow the [v0.3.0 migration guide](docs/migration/v0.3.0.md) first, and review the [changelog](CHANGELOG.md) before upgrading.
 
 ---
 
@@ -803,11 +803,12 @@ Ryder ships with a complete search and AI optimisation stack — no plugins, no 
 
 | Output | What It Does |
 |---|---|
-| `<meta name="description">` | Page snippet for search results — from `description` front matter, then summary, then `params.taxonomyDescription` on a term page, then site description |
+| `<meta name="description">` | Page snippet for search results — from `description` front matter, then the summary (whitespace collapsed, cut to about 160 characters), then `params.taxonomyDescription` on a term page, then site description. Open Graph, Twitter and JSON-LD use the same value |
 | Open Graph tags | Social link previews (Facebook, LinkedIn, Slack, Discord) |
 | Twitter / X Cards | `summary_large_image` when a featured image is present, `summary` otherwise |
-| JSON-LD `BlogPosting` | Article authorship, dates, and keywords for Google rich results and AI crawlers |
-| JSON-LD `WebPage` + site entity | Homepage entity signals — entity type set by `params.schema.type` |
+| JSON-LD `BlogPosting` | Regular pages: article authorship, dates, and keywords. Front matter `schemaType` or `params.schema.pageType` picks another type |
+| JSON-LD `CollectionPage` | Sections, taxonomy pages and term pages |
+| JSON-LD `WebSite` + site entity | Homepage: site name and the site entity, which is also every page's `publisher` — entity type set by `params.schema.type` |
 | JSON-LD `BreadcrumbList` | One section trail per page for rich-result breadcrumbs, gated on `showBreadCrumbs` |
 | JSON-LD `Recipe` | Full recipe structured data (ingredients, steps, nutrition) when `recipe = true` |
 | Dynamic OG image | Auto-generated Open Graph image with title text when no page image exists |
@@ -873,6 +874,7 @@ Most SEO metadata is automatic. A few optional settings unlock additional featur
 
 [params.schema]
   type = "Organization"                          # Site-wide JSON-LD entity on the home page
+  pageType = "BlogPosting"                       # JSON-LD type for regular pages
 ```
 
 ### Page Titles — `titleShort`
@@ -943,7 +945,9 @@ that reaches the output.
 
 #### `params.schema.type` — change the site-wide entity
 
-The home page carries one site-wide entity alongside its `WebPage` block.
+The home page carries one site-wide entity alongside its `WebSite` block, and
+every page names it as `publisher` (by `@id`), so a `Person` site is published
+by a `Person`.
 It defaults to `Organization`. Set any schema.org type instead:
 
 ```toml
@@ -954,6 +958,27 @@ It defaults to `Organization`. Set any schema.org type instead:
 `Person` receives an `image` rather than a `logo`, since schema.org gives
 `logo` to `Organization` and its subtypes only. Otherwise the entity is built
 from `title`, `params.author.email`, and `params.logo_png`.
+
+#### `schemaType` — the JSON-LD type of a page
+
+Regular pages are `BlogPosting` by default. Sections, taxonomy pages and term
+pages are always `CollectionPage`, since they list other pages. To change the
+type of regular pages, set it site-wide, per section with a cascade, or per page:
+
+```toml
+[params.schema]
+  pageType = "Article"          # site-wide default for regular pages
+
+# content/listening/artists/_index.md
+[[cascade]]
+  schemaType = "WebPage"        # generated pages that are not articles
+  [cascade.target]
+    kind = "page"
+```
+
+Article types (`BlogPosting`, `Article`, `NewsArticle`, `TechArticle`,
+`Report`, `ScholarlyArticle`) get a `headline` and `mainEntityOfPage`; any
+other type gets a `name` and the page URL as its `@id`.
 
 #### `head/schema-extra.html` — add types without losing the built-in ones
 

@@ -2,6 +2,52 @@
 
 All notable changes to the Ryder Hugo theme are documented in this file.
 
+## v0.5.2
+
+SEO fixes and dependency updates. Nothing needs configuring, but structured
+data changes on every page, so validate a few pages with Google's Rich Results
+Test after upgrading.
+
+- **Every description comes from one partial.** `utils/page-description.html`
+  now feeds `<meta name="description">`, `og:description`,
+  `twitter:description`, the JSON-LD page block and the `Recipe` block. Each
+  used to repeat the fallback chain, and `params.taxonomyDescription` (v0.5.0)
+  was only added to the meta tag. So term pages had a per-term meta
+  description and the site-wide sentence everywhere else: 884 pages on one
+  real site. The `Recipe` block read `.Summary` only, so front matter
+  descriptions never reached it.
+- **Summary fallbacks are tidied.** When a page has no `description`,
+  the summary's whitespace and newlines are collapsed, and it's cut at the last
+  full sentence within 160 characters (or at a word, with an ellipsis). Front
+  matter descriptions are used as written.
+- **Sections, taxonomies and terms are `CollectionPage`, not `BlogPosting`.**
+  They carry `name` and `@id` instead of `headline`, and no `datePublished`.
+  Regular pages stay `BlogPosting`; front matter `schemaType` or
+  `params.schema.pageType` picks another type.
+- **The home page block is `WebSite`** (with `@id` `…/#website`), named after
+  the site title, with the home title as `alternateName` when it differs. It
+  was a `WebPage`.
+- **The publisher is the site entity.** It was always an `Organization`, so a
+  site with `params.schema.type = "Person"` published every page under an
+  Organization named after a person. It now has the entity's type (Person or
+  Organization) and shares its `@id` (`…/#person`, `…/#organization`).
+
+- **`npm test` passes on Node 26.** Node 25 and later define their own
+  `localStorage` and `sessionStorage`, which are undefined unless Node is
+  started with `--localstorage-file`. They took the place of jsdom's working
+  storage, so all 11 `themeSwitcher` tests failed with "Cannot read properties
+  of undefined (reading 'clear')". A Vitest setup file,
+  `tests/unit/setup.js`, points both back at jsdom's. Test-only change;
+  nothing a site ships is different.
+
+- **Dependencies.** `@alpinejs/csp` and `@alpinejs/focus` 3.17.5 in the
+  theme's `package.json` (#120, #121); `@playwright/test` 1.64.1, `jsdom`
+  30.1.3 and `vitest` 5.0.5 for the test suite (#114); and the exampleSite's
+  Alpine, `autoprefixer`, `postcss`, `postcss-cli` 12 and `postcss-import`
+  (#119). Sites install their own copies of Alpine and the other packages
+  `assets/js/main.js` imports, so a site picks up the Alpine fix-ups only when
+  it bumps its own `package.json`.
+
 ## v0.5.1
 
 Bug fixes. Nothing needs configuring to pick them up. Two of them change what
