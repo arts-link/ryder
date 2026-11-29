@@ -2,10 +2,11 @@
 
 All notable changes to the Ryder Hugo theme are documented in this file.
 
-## Unreleased
+## v0.5.2
 
-SEO fixes. Nothing needs configuring, but structured data changes on every
-page, so validate a few pages with Google's Rich Results Test after upgrading.
+SEO fixes and dependency updates. Nothing needs configuring, but structured
+data changes on every page, so validate a few pages with Google's Rich Results
+Test after upgrading.
 
 - **Every description comes from one partial.** `utils/page-description.html`
   now feeds `<meta name="description">`, `og:description`,
@@ -38,6 +39,14 @@ page, so validate a few pages with Google's Rich Results Test after upgrading.
   of undefined (reading 'clear')". A Vitest setup file,
   `tests/unit/setup.js`, points both back at jsdom's. Test-only change;
   nothing a site ships is different.
+
+- **Dependencies.** `@alpinejs/csp` and `@alpinejs/focus` 3.17.5 in the
+  theme's `package.json` (#120, #121); `@playwright/test` 1.64.1, `jsdom`
+  30.1.3 and `vitest` 5.0.5 for the test suite (#114); and the exampleSite's
+  Alpine, `autoprefixer`, `postcss`, `postcss-cli` 12 and `postcss-import`
+  (#119). Sites install their own copies of Alpine and the other packages
+  `assets/js/main.js` imports, so a site picks up the Alpine fix-ups only when
+  it bumps its own `package.json`.
 
 ## v0.5.1
 
