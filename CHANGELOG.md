@@ -2,6 +2,16 @@
 
 All notable changes to the Ryder Hugo theme are documented in this file.
 
+## Unreleased
+
+- **`npm test` passes on Node 26.** Node 25 and later define their own
+  `localStorage` and `sessionStorage`, which are undefined unless Node is
+  started with `--localstorage-file`. They took the place of jsdom's working
+  storage, so all 11 `themeSwitcher` tests failed with "Cannot read properties
+  of undefined (reading 'clear')". A Vitest setup file,
+  `tests/unit/setup.js`, points both back at jsdom's. Test-only change;
+  nothing a site ships is different.
+
 ## v0.5.1
 
 Bug fixes. Nothing needs configuring to pick them up. Two of them change what
