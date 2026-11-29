@@ -27,7 +27,7 @@ test('every JSON-LD block on the home page parses', async ({ page }) => {
   await page.goto(`${BASE}/`)
   const blocks = await jsonLd(page)
   expect(blocks.length).toBeGreaterThan(0)
-  expect(typesOf(blocks)).toContain('WebPage')
+  expect(typesOf(blocks)).toContain('WebSite')
 })
 
 test('every JSON-LD block on a post parses, with breadcrumbs', async ({ page }) => {
@@ -103,7 +103,7 @@ test('head/schema-extra.html adds a type without displacing the theme blocks', a
   const types = typesOf(blocks)
   expect(types).toContain('SoftwareSourceCode')
   // ...and the theme's own blocks are all still there.
-  expect(types).toContain('WebPage')
+  expect(types).toContain('WebSite')
   expect(types).toContain('Organization')
 
   const extra = blocks.find((b) => b['@type'] === 'SoftwareSourceCode')
@@ -121,15 +121,53 @@ test('the schema-extra hook only fires where its own guard allows', async ({ pag
 
 // Regression for the three mismatched homepage tests the rewrite removed
 // (eq .Title .Site.Title / .IsHome / ne .Title .Site.Title). A non-home page
-// must never receive the homepage WebPage block or the site-wide entity.
+// must never receive the homepage WebSite block or the site-wide entity.
 test('a non-home page does not receive homepage schema', async ({ page }) => {
   await page.goto(`${BASE}/docs/alerts/`)
   const blocks = await jsonLd(page)
   const top = blocks.map((b) => b['@type'])
   expect(top).toContain('BlogPosting')
   expect(top).not.toContain('Organization')
+  expect(top).not.toContain('WebSite')
   // mainEntityOfPage is a nested WebPage; no top-level WebPage block.
   expect(top).not.toContain('WebPage')
+})
+
+// The publisher is the site entity, linked by @id, not a separate hard-coded
+// Organization.
+test('every page names the site entity as publisher', async ({ page }) => {
+  await page.goto(`${BASE}/`)
+  const entity = (await jsonLd(page)).find((b) => b['@type'] === 'Organization')
+  await page.goto(`${BASE}/docs/alerts/`)
+  const post = (await jsonLd(page)).find((b) => b['@type'] === 'BlogPosting')
+  expect(entity['@id']).toBeTruthy()
+  expect(post.publisher['@id']).toBe(entity['@id'])
+})
+
+// Sections, taxonomies and terms list other pages. They used to be marked up
+// as BlogPosting, which claimed an article with no body for every tag.
+test('list pages are CollectionPage, not BlogPosting', async ({ page }) => {
+  for (const path of ['/docs/', '/tags/']) {
+    await page.goto(`${BASE}${path}`)
+    const top = (await jsonLd(page)).map((b) => b['@type'])
+    expect(top, path).toContain('CollectionPage')
+    expect(top, path).not.toContain('BlogPosting')
+  }
+})
+
+// One description for every consumer. params.taxonomyDescription used to reach
+// the meta tag only, so og:description, twitter:description and JSON-LD on a
+// term page fell back to the site-wide sentence.
+test('meta, Open Graph, Twitter and JSON-LD share one description', async ({ page }) => {
+  for (const path of ['/', '/docs/', '/docs/alerts/', '/tags/']) {
+    await page.goto(`${BASE}${path}`)
+    const meta = await page.locator('meta[name="description"]').getAttribute('content')
+    expect(meta, path).toBeTruthy()
+    expect(await page.locator('meta[property="og:description"]').getAttribute('content'), path).toBe(meta)
+    expect(await page.locator('meta[name="twitter:description"]').getAttribute('content'), path).toBe(meta)
+    const main = (await jsonLd(page)).find((b) => ['WebSite', 'BlogPosting', 'CollectionPage'].includes(b['@type']))
+    expect(main.description, path).toBe(meta)
+  }
 })
 
 // articleBody used to inline the entire rendered page into every BlogPosting.

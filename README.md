@@ -803,11 +803,12 @@ Ryder ships with a complete search and AI optimisation stack — no plugins, no 
 
 | Output | What It Does |
 |---|---|
-| `<meta name="description">` | Page snippet for search results — from `description` front matter, then summary, then `params.taxonomyDescription` on a term page, then site description |
+| `<meta name="description">` | Page snippet for search results — from `description` front matter, then the summary (whitespace collapsed, cut to about 160 characters), then `params.taxonomyDescription` on a term page, then site description. Open Graph, Twitter and JSON-LD use the same value |
 | Open Graph tags | Social link previews (Facebook, LinkedIn, Slack, Discord) |
 | Twitter / X Cards | `summary_large_image` when a featured image is present, `summary` otherwise |
-| JSON-LD `BlogPosting` | Article authorship, dates, and keywords for Google rich results and AI crawlers |
-| JSON-LD `WebPage` + site entity | Homepage entity signals — entity type set by `params.schema.type` |
+| JSON-LD `BlogPosting` | Regular pages: article authorship, dates, and keywords. Front matter `schemaType` or `params.schema.pageType` picks another type |
+| JSON-LD `CollectionPage` | Sections, taxonomy pages and term pages |
+| JSON-LD `WebSite` + site entity | Homepage: site name and the site entity, which is also every page's `publisher` — entity type set by `params.schema.type` |
 | JSON-LD `BreadcrumbList` | One section trail per page for rich-result breadcrumbs, gated on `showBreadCrumbs` |
 | JSON-LD `Recipe` | Full recipe structured data (ingredients, steps, nutrition) when `recipe = true` |
 | Dynamic OG image | Auto-generated Open Graph image with title text when no page image exists |
@@ -873,6 +874,7 @@ Most SEO metadata is automatic. A few optional settings unlock additional featur
 
 [params.schema]
   type = "Organization"                          # Site-wide JSON-LD entity on the home page
+  pageType = "BlogPosting"                       # JSON-LD type for regular pages
 ```
 
 ### Page Titles — `titleShort`
@@ -943,7 +945,9 @@ that reaches the output.
 
 #### `params.schema.type` — change the site-wide entity
 
-The home page carries one site-wide entity alongside its `WebPage` block.
+The home page carries one site-wide entity alongside its `WebSite` block, and
+every page names it as `publisher` (by `@id`), so a `Person` site is published
+by a `Person`.
 It defaults to `Organization`. Set any schema.org type instead:
 
 ```toml
@@ -954,6 +958,27 @@ It defaults to `Organization`. Set any schema.org type instead:
 `Person` receives an `image` rather than a `logo`, since schema.org gives
 `logo` to `Organization` and its subtypes only. Otherwise the entity is built
 from `title`, `params.author.email`, and `params.logo_png`.
+
+#### `schemaType` — the JSON-LD type of a page
+
+Regular pages are `BlogPosting` by default. Sections, taxonomy pages and term
+pages are always `CollectionPage`, since they list other pages. To change the
+type of regular pages, set it site-wide, per section with a cascade, or per page:
+
+```toml
+[params.schema]
+  pageType = "Article"          # site-wide default for regular pages
+
+# content/listening/artists/_index.md
+[[cascade]]
+  schemaType = "WebPage"        # generated pages that are not articles
+  [cascade.target]
+    kind = "page"
+```
+
+Article types (`BlogPosting`, `Article`, `NewsArticle`, `TechArticle`,
+`Report`, `ScholarlyArticle`) get a `headline` and `mainEntityOfPage`; any
+other type gets a `name` and the page URL as its `@id`.
 
 #### `head/schema-extra.html` — add types without losing the built-in ones
 

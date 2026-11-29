@@ -38,8 +38,10 @@
   {{- if not .Lastmod.IsZero -}}
     {{- $recipe = merge $recipe (dict "dateModified" (.Lastmod.Format "2006-01-02T15:04:05Z07:00")) -}}
   {{- end -}}
-  {{- with .Summary -}}
-    {{- $recipe = merge $recipe (dict "description" (. | plainify | htmlUnescape | chomp)) -}}
+  {{- /* Same description as the meta tag. This used .Summary alone, so a
+         recipe's front matter description never reached its Recipe block. */ -}}
+  {{- with partial "utils/page-description.html" . -}}
+    {{- $recipe = merge $recipe (dict "description" .) -}}
   {{- end -}}
 
   {{- /* Optional scalars — omitted entirely when unset, rather than emitting an

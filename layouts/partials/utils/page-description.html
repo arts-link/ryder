@@ -1,0 +1,61 @@
+{{- /*
+  Returns the page's description as plain text. The single source for every
+  consumer: <meta name="description">, og:description, twitter:description and
+  the JSON-LD blocks. Call it as
+
+    {{ $description := partial "utils/page-description.html" . }}
+
+  Resolution order:
+    1. front matter `description`, used as written;
+    2. the page summary, with whitespace collapsed and cut to about 160
+       characters at a word boundary;
+    3. on a taxonomy TERM page only, params.taxonomyDescription;
+    4. params.description.
+
+  Why one partial: each consumer used to repeat the chain. Step 3 was added to
+  the meta tag alone, so on a real site 884 term pages had a per-term meta
+  description and the site-wide sentence in og:description,
+  twitter:description and JSON-LD.
+
+  Step 2 tidies the summary because a summary is whatever the body starts with.
+  On a real site that was image captions ("Lemon Chia Granola Final"), alert
+  labels (" info In Active Development…"), numbered ingredient lists and
+  664-character paragraphs with newlines in them. Front matter is left alone:
+  an author who wrote a long description meant it.
+
+  Step 3: params.taxonomyDescription is a table of printf format strings keyed
+  by the taxonomy's SINGULAR name (.Data.Singular: "tag", "category"), each
+  rendered with the term's title:
+
+    [params.taxonomyDescription]
+      tag      = "Everything tagged “%s” on Example."
+      category = "Articles filed under “%s” on Example."
+
+  Each entry needs exactly one %s. Go's Sprintf appends %!(EXTRA string=…) to a
+  format string with no verb. Taxonomy index pages (/tags/) are excluded: their
+  .Data.Singular is also "tag" but .Title is "Tags", so the shared template
+  would read "Everything tagged Tags".
+*/ -}}
+{{- $description := .Description | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace -}}
+{{- if not $description -}}
+  {{- $description = .Summary | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace -}}
+  {{- if gt (len $description) 160 -}}
+    {{- /* End on the last full sentence that fits, when that keeps at least
+           70 characters; otherwise cut at a word and add an ellipsis. */ -}}
+    {{- $sentence := index (findRE `^.{0,159}[.!?](\s|$)` $description 1) 0 | default "" | strings.TrimSpace -}}
+    {{- if ge (len $sentence) 70 -}}
+      {{- $description = $sentence -}}
+    {{- else -}}
+      {{- $description = $description | truncate 159 | htmlUnescape -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- if and (not $description) (eq .Kind "term") -}}
+  {{- with index (site.Params.taxonomyDescription | default dict) .Data.Singular -}}
+    {{- $description = printf . $.Title -}}
+  {{- end -}}
+{{- end -}}
+{{- if not $description -}}
+  {{- $description = site.Params.description | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace -}}
+{{- end -}}
+{{- return $description -}}
