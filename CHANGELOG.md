@@ -2,7 +2,11 @@
 
 All notable changes to the Ryder Hugo theme are documented in this file.
 
-## Unreleased
+## v0.5.3
+
+- Move frame protection to the HTTP response headers for static hosts.
+- Load Leaflet from its own bundle. Set `leafletOnDemand = true` on feeds to load map assets only when a map is rendered.
+- Sites can provide `header-artwork.html` to render a responsive header photograph.
 
 Accessibility fixes from a Lighthouse audit of a consuming site.
 

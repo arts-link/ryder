@@ -42,7 +42,8 @@ By default it will have a background gradient in cayan.
            wordmark wraps instead of shoving the menu button off the right
            edge. That shove used to widen the whole page, and mobile browsers
            answer a too-wide page by zooming out. */ -}}
-    <div class="flex flex-row gap-2 rounded-lg {{ $headerBackgroundFrameInner }}"{{ with $headerBackgroundStyle }} style="{{ . | safeCSS }}"{{ end }}>
+    <div class="relative flex flex-row gap-2 rounded-lg {{ $headerBackgroundFrameInner }}"{{ with $headerBackgroundStyle }} style="{{ . | safeCSS }}"{{ end }}>
+      {{- if templates.Exists "partials/header-artwork.html" }}{{ partial "header-artwork.html" . }}{{ end }}
       <div class="mr-auto relative min-w-0">
           {{- partial "logo.html" . -}}
       </div>

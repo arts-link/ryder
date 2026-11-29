@@ -3,7 +3,7 @@
 
 {{- $cssFiles := slice $css $extended }}
 {{- $loadLeaflet := .Param "loadLeaflet" | default false }}
-{{- $leaflet := cond $loadLeaflet (resources.Get "css/leaflet.css") nil }}
+{{- $leaflet := cond (and $loadLeaflet (not (.Param "leafletOnDemand"))) (resources.Get "css/leaflet.css") nil }}
 
 
 {{- $mergedCss := $cssFiles | resources.Concat "css/busta-main.css" | css.PostCSS (dict "inlineImports" true) }}

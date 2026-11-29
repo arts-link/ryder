@@ -231,7 +231,7 @@
 {{- end -}}
 
 {{- /* ── assemble policy string ───────────────────────────────────────── */ -}}
-{{- $policy := printf "default-src 'self'; script-src %s; style-src %s; font-src %s; img-src %s; connect-src %s;%s frame-ancestors 'none'; form-action 'self'; base-uri 'self'; object-src 'none';"
+{{- $policy := printf "default-src 'self'; script-src %s; style-src %s; font-src %s; img-src %s; connect-src %s;%s form-action 'self'; base-uri 'self'; object-src 'none';"
     (delimit $scriptSrc " ")
     (delimit $styleSrc " ")
     (delimit $fontSrc " ")

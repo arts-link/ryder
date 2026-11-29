@@ -20,6 +20,9 @@
   "analyticsProvider": {{ site.Params.analytics_provider | default "" | jsonify }},
   "loadLeaflet": {{ $loadLeaflet }}
   {{- if $loadLeaflet }}
+  ,"leafletOnDemand": {{ .Param "leafletOnDemand" | default false }}
+  {{- with resources.Get "js/leafletMaps.js" | js.Build (dict "minify" hugo.IsProduction) | fingerprint }},"leafletScript": "{{ .RelPermalink }}"{{ end }}
+  {{- if .Param "leafletOnDemand" }}{{ with resources.Get "css/leaflet.css" | minify | fingerprint }},"leafletCss": "{{ .RelPermalink }}"{{ end }}{{ end }}
   {{- with resources.Get "images/leaflet/marker-icon.png" }},"leafletMarkerIconUrl": "{{ (. | fingerprint).RelPermalink }}"{{ end }}
   {{- with resources.Get "images/leaflet/marker-icon-2x.png" }},"leafletMarkerIconRetinaUrl": "{{ (. | fingerprint).RelPermalink }}"{{ end }}
   {{- with resources.Get "images/leaflet/marker-shadow.png" }},"leafletMarkerShadowUrl": "{{ (. | fingerprint).RelPermalink }}"{{ end }}
