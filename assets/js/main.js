@@ -407,48 +407,18 @@ Alpine.plugin(focus);
 window.Alpine = Alpine;
 Alpine.start();
 
-function initLeafletMaps() {
-  document.querySelectorAll('[data-leaflet-map]').forEach(function(el) {
-    if (el._leaflet_id) return;
-    var lat = parseFloat(el.dataset.lat);
-    var lon = parseFloat(el.dataset.lon);
-    var zoom = parseInt(el.dataset.zoom, 10);
-    var map = window.L.map(el, { scrollWheelZoom: false }).setView([lat, lon], zoom);
-    el.addEventListener('click', function() { map.scrollWheelZoom.enable(); });
-    el.addEventListener('mouseleave', function() { map.scrollWheelZoom.disable(); });
-    window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-    }).addTo(map);
-    var mLat = el.dataset.markerLat;
-    var mLon = el.dataset.markerLon;
-    if (mLat && mLon) {
-      window.L.marker([parseFloat(mLat), parseFloat(mLon)]).addTo(map)
-        .bindPopup(el.dataset.markerPopup || '');
-    }
-  });
-}
-
-if (loadLeaflet) {
-  import('leaflet').then(L => {
-      // Make Leaflet accessible globally
-      window.L = L;
-
-      // Fix default marker icons broken by esbuild bundling.
-      // _getIconUrl auto-detects URLs at runtime but fails when bundled;
-      // deleting it forces Leaflet to use the explicit mergeOptions values.
-      delete L.Icon.Default.prototype._getIconUrl;
-      L.Icon.Default.mergeOptions({
-        iconUrl: themeConfig.leafletMarkerIconUrl || '/images/leaflet/marker-icon.png',
-        iconRetinaUrl: themeConfig.leafletMarkerIconRetinaUrl || '/images/leaflet/marker-icon-2x.png',
-        shadowUrl: themeConfig.leafletMarkerShadowUrl || '/images/leaflet/marker-shadow.png',
-      });
-      // Initialize all maps on the page
-      initLeafletMaps();
-      // Notify any external scripts that Leaflet is ready
-      window.dispatchEvent(new CustomEvent('leaflet-loaded'));
-  }).catch(error => {
-      console.error('Error loading Leaflet:', error);
-  });
+// Legacy consumers can request window.L directly. Feeds opt into DOM detection
+// because the same template can paginate cards with and without maps.
+if (loadLeaflet && (!themeConfig.leafletOnDemand || document.querySelector('[data-leaflet-map]'))) {
+  if (themeConfig.leafletCss) {
+    const style = document.createElement('link');
+    style.rel = 'stylesheet';
+    style.href = themeConfig.leafletCss;
+    document.head.appendChild(style);
+  }
+  const script = document.createElement('script');
+  script.src = themeConfig.leafletScript;
+  document.head.appendChild(script);
 }
 
 // Check if dark mode is enabled in configuration

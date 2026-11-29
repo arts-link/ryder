@@ -6,7 +6,7 @@
 # rules produce contradictory values like "…immutable, public, max-age=0, …".
 # `:file` matches one path segment only, so /css/:file never matches
 # /css/images/…. Anything not listed gets the host's default for static
-# assets, which revalidates — fine for HTML, so there is no catch-all rule.
+# assets, which revalidates — fine for HTML, so the catch-all below only sets frame protection.
 # tests/unit/headers.test.js enforces the no-overlap rule.
 
 # Fingerprinted (or version-named, e.g. leaflet.1.9.4.*) bundles in production
@@ -29,3 +29,7 @@
 # Feed (may update frequently) — cache for 1 hour.
 /index.xml
   Cache-Control: public, max-age=3600
+
+# Browsers accept frame-ancestors only as an HTTP response header.
+/*
+  Content-Security-Policy: frame-ancestors 'none'
