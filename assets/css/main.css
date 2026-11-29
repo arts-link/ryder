@@ -63,11 +63,14 @@
   --ryder-chrome-to:     51 65 85;    /* slate-700 #334155 */
 }
 
+/* Hugo's _internal/pagination.html renders bare text links. WCAG 2.5.8
+   (and Lighthouse's target-size audit) wants each target at least 24px
+   square; 44px matches the touch-target size the rest of the theme uses. */
 .pagination {
-  @apply flex list-none;
+  @apply flex flex-wrap list-none gap-2;
 }
-.page-item {
-  @apply mr-2; 
+.page-link {
+  @apply inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-2;
 }
 @layer base {
   [x-cloak] {

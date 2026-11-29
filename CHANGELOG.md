@@ -2,6 +2,23 @@
 
 All notable changes to the Ryder Hugo theme are documented in this file.
 
+## Unreleased
+
+Accessibility fixes from a Lighthouse audit of a consuming site.
+
+- **Share links have names.** Every share link carried `aria-label=""`,
+  which replaces the link's text, so with `size = "small"` (icon only) a
+  screen reader announced nothing. They now read "Share on LinkedIn",
+  "Share by email" and so on.
+- **Footer group headings are `<h2>`, not `<h4>`.** They followed the
+  article's `<h2>`s and skipped a level. The `footer-section-title` class is
+  unchanged, so they look the same. **If you have forked
+  `utils/taxonomy-string.html`, make the same change.**
+- **Pagination links are at least 44px square.** Hugo's built-in pagination
+  renders bare text links, below WCAG 2.5.8's 24px minimum target size.
+  `.page-link` is now an inline-flex box with `min-h-11 min-w-11`, and the
+  list wraps with a gap instead of `mr-2`.
+
 ## v0.5.2
 
 SEO fixes and dependency updates. Nothing needs configuring, but structured
