@@ -14,9 +14,20 @@
   `with`, and hand it to `jsonify`.
 
   Emitted per page:
-    • home     — WebPage, plus the site-wide entity (see params.schema.type)
-    • non-home — BlogPosting, plus a single BreadcrumbList for the section
-                 path, on pages whose trail has more than just Home.
+    • home     — WebSite, plus the site-wide entity (see params.schema.type)
+    • pages    — BlogPosting by default. Front matter `schemaType` (or
+                 params.schema.pageType, site-wide; cascade it to a section)
+                 picks another type, e.g. "WebPage" for generated pages that
+                 are not articles or "Article" for evergreen guides.
+    • sections, taxonomies and terms — CollectionPage. These are lists of
+                 other pages, not articles; marking every tag page as a
+                 BlogPosting told Google a site had hundreds of posts with no
+                 body.
+    • non-home pages also get a single BreadcrumbList for the section path,
+      on pages whose trail has more than just Home.
+
+  The description comes from partials/utils/page-description.html, the same
+  value as <meta name="description">.
 
   To ADD types (MusicGroup, Event, Product, …) do NOT override this file —
   overriding it silently drops everything above. Use the no-op
@@ -26,6 +37,7 @@
   Config:
     [params.schema]
       type = "Organization"   # or MusicGroup, Person, LocalBusiness, …
+      pageType = "BlogPosting" # default type for regular pages
 */ -}}
 
 {{- $featured := partial "common-partials/opengraph/get-featured-image.html" . -}}
@@ -40,9 +52,21 @@
 {{- $person := dict "@type" "Person" "name" $authorName "url" site.BaseURL -}}
 {{- with $authorEmail -}}{{- $person = merge $person (dict "email" .) -}}{{- end -}}
 
-{{- $publisher := dict "@type" "Organization" "name" $authorName "url" site.BaseURL -}}
+{{- $schemaParams := site.Params.schema | default dict -}}
+{{- $entityType := $schemaParams.type | default "Organization" -}}
+{{- $entityID := printf "%s#%s" site.BaseURL (lower $entityType) -}}
+
+{{- /* The publisher is the site-wide entity. It used to be hard-coded as an
+       Organization, so a site with params.schema.type = "Person" published
+       every page under an Organization named after a person. schema.org lets
+       a Person publish; Google accepts either. `logo` belongs to
+       Organization; a Person gets `image`. */ -}}
+{{- $publisherType := cond (eq $entityType "Person") "Person" "Organization" -}}
+{{- $publisher := dict "@type" $publisherType "@id" $entityID "name" $authorName "url" site.BaseURL -}}
 {{- with $authorEmail -}}{{- $publisher = merge $publisher (dict "email" .) -}}{{- end -}}
-{{- with $logo -}}{{- $publisher = merge $publisher (dict "logo" .) -}}{{- end -}}
+{{- with $logo -}}
+  {{- $publisher = merge $publisher (dict (cond (eq $publisherType "Person") "image" "logo") .) -}}
+{{- end -}}
 
 {{- /* Keys every page-level block shares. */ -}}
 {{- $common := dict
@@ -65,36 +89,52 @@
        with it, which handed homepage schema to any page that happened to
        share the site's title. */ -}}
 {{- if .IsHome -}}
+  {{- /* WebSite, not WebPage: this is the block Google reads for the site
+         name shown in results. `name` is the site title; `alternateName`
+         carries the home page's own title when the two differ. */ -}}
   {{- $page := merge $common (dict
         "@context" "https://schema.org"
-        "@type" "WebPage"
-        "name" .Title
+        "@type" "WebSite"
+        "@id" (printf "%s#website" site.BaseURL)
+        "name" site.Title
         "url" site.BaseURL
   ) -}}
+  {{- if and .Title (ne .Title site.Title) -}}
+    {{- $page = merge $page (dict "alternateName" .Title) -}}
+  {{- end -}}
+  {{- with partial "utils/page-description.html" . -}}
+    {{- $page = merge $page (dict "description" .) -}}
+  {{- end -}}
   <script type="application/ld+json">{{ $page | jsonify (dict "indent" "  ") | safeJS }}</script>
 {{- else -}}
-  {{- /* description: front matter, then summary, then the site description. */ -}}
-  {{- $description := "" -}}
-  {{- with .Description -}}
-    {{- $description = . | plainify | htmlUnescape | chomp -}}
-  {{- else -}}
-    {{- with .Summary -}}
-      {{- $description = . | plainify | htmlUnescape | chomp -}}
-    {{- else -}}
-      {{- with site.Params.description -}}{{- $description = . | plainify | chomp -}}{{- end -}}
-    {{- end -}}
+  {{- $description := partial "utils/page-description.html" . -}}
+
+  {{- $type := "CollectionPage" -}}
+  {{- if .IsPage -}}
+    {{- $type = .Params.schemaType | default $schemaParams.pageType | default "BlogPosting" -}}
   {{- end -}}
 
   {{- $page := merge $common (dict
         "@context" "https://schema.org"
-        "@type" "BlogPosting"
-        "mainEntityOfPage" (dict "@type" "WebPage" "@id" .Permalink)
-        "headline" (.Title | truncate 110)
+        "@type" $type
         "url" .Permalink
   ) -}}
+  {{- /* Article types take a headline and point at the page they describe.
+         A WebPage or CollectionPage IS the page, so it takes a name and the
+         page URL as its @id. */ -}}
+  {{- if in (slice "BlogPosting" "Article" "NewsArticle" "TechArticle" "Report" "ScholarlyArticle") $type -}}
+    {{- $page = merge $page (dict
+          "headline" (.Title | truncate 110)
+          "mainEntityOfPage" (dict "@type" "WebPage" "@id" .Permalink)
+    ) -}}
+  {{- else -}}
+    {{- $page = merge $page (dict "@id" .Permalink "name" .Title) -}}
+  {{- end -}}
   {{- /* Dates as RFC 3339. Go's default time rendering ("2006-01-02 15:04:05
          -0700 MST") is not a valid schema.org Date. */ -}}
-  {{- if not .PublishDate.IsZero -}}
+  {{- /* A list page's date is its newest member's, which is a modified date
+         rather than a publication date. */ -}}
+  {{- if and .IsPage (not .PublishDate.IsZero) -}}
     {{- $page = merge $page (dict "datePublished" (.PublishDate.Format "2006-01-02T15:04:05Z07:00")) -}}
   {{- end -}}
   {{- if not .Lastmod.IsZero -}}
@@ -110,9 +150,7 @@
 
 {{- /* ── site-wide entity (home only) ─────────────────────────────────── */ -}}
 {{- if .IsHome -}}
-  {{- $schemaParams := site.Params.schema | default dict -}}
-  {{- $entityType := $schemaParams.type | default "Organization" -}}
-  {{- $entity := dict "@context" "https://schema.org" "@type" $entityType "url" site.BaseURL -}}
+  {{- $entity := dict "@context" "https://schema.org" "@type" $entityType "@id" $entityID "url" site.BaseURL -}}
   {{- /* $authorName is params.author.name falling back to site.Title. The
          entity used to take site.Title directly, which named a Person after
          the whole site — "Ben Strawbridge Dot Com Consulting" rather than a
