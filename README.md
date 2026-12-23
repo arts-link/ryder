@@ -10,7 +10,7 @@ Named after a late Rhodesian Ridgeback/Mastiff companion.
 
 > An open source project by **[Arts-Link](https://www.arts-link.com)**, maintained by **[Ben Strawbridge](https://www.benstrawbridge.com)**.
 
-> **Current release: [Ryder v0.5.3](https://github.com/arts-link/ryder/releases/tag/v0.5.3)** adds accessible share links and pagination, optional on-demand maps, a header picture hook, and an HTTP framing policy. [Ryder v0.5.2](https://github.com/arts-link/ryder/releases/tag/v0.5.2) — SEO fixes: one description feeds the meta tag, Open Graph, Twitter and JSON-LD, and list pages are marked up as `CollectionPage` instead of `BlogPosting`. Structured data changes on every page, so validate a few with Google's Rich Results Test after upgrading; see the [changelog](CHANGELOG.md#v052). v0.5.1 fixed mobile header overflow and `hideAsideBar`. v0.5.0 was an SEO and heading-semantics pass. **One behaviour change for every site:** the breadcrumb trail no longer ends in a link to the current page, and a top-level page renders no trail at all — see [Breadcrumbs](#breadcrumbs). The wordmark is no longer an `<h1>`, so pages ship one `<h1>` instead of two; a categorised page emits one `BreadcrumbList` instead of two; and two new params, [`titleShort`](#page-titles--titleshort) and [`taxonomyDescription`](#taxonomy-descriptions), fix truncated SERP titles and duplicate meta descriptions on taxonomy pages. v0.4.3 was a dependency-maintenance patch. The v0.4.0 feature release adds a semantic colour token layer, consolidates six accent colours into one, and ships three new components plus a [design-system page](https://arts-link.github.io/ryder/docs/design-system/) — see the [v0.4.0 migration guide](docs/migration/v0.4.0.md). Sites upgrading from v0.2.5 should still follow the [v0.3.0 migration guide](docs/migration/v0.3.0.md) first, and review the [changelog](CHANGELOG.md) before upgrading.
+> **Current release: [Ryder v0.5.4](https://github.com/arts-link/ryder/releases/tag/v0.5.4)** adds [`breadcrumbHome`](#breadcrumbs), which drops Home from the visible breadcrumb trail when set to `false`. [Ryder v0.5.3](https://github.com/arts-link/ryder/releases/tag/v0.5.3) adds accessible share links and pagination, optional on-demand maps, a header picture hook, and an HTTP framing policy. [Ryder v0.5.2](https://github.com/arts-link/ryder/releases/tag/v0.5.2) — SEO fixes: one description feeds the meta tag, Open Graph, Twitter and JSON-LD, and list pages are marked up as `CollectionPage` instead of `BlogPosting`. Structured data changes on every page, so validate a few with Google's Rich Results Test after upgrading; see the [changelog](CHANGELOG.md#v052). v0.5.1 fixed mobile header overflow and `hideAsideBar`. v0.5.0 was an SEO and heading-semantics pass. **One behaviour change for every site:** the breadcrumb trail no longer ends in a link to the current page, and a top-level page renders no trail at all — see [Breadcrumbs](#breadcrumbs). The wordmark is no longer an `<h1>`, so pages ship one `<h1>` instead of two; a categorised page emits one `BreadcrumbList` instead of two; and two new params, [`titleShort`](#page-titles--titleshort) and [`taxonomyDescription`](#taxonomy-descriptions), fix truncated SERP titles and duplicate meta descriptions on taxonomy pages. v0.4.3 was a dependency-maintenance patch. The v0.4.0 feature release adds a semantic colour token layer, consolidates six accent colours into one, and ships three new components plus a [design-system page](https://arts-link.github.io/ryder/docs/design-system/) — see the [v0.4.0 migration guide](docs/migration/v0.4.0.md). Sites upgrading from v0.2.5 should still follow the [v0.3.0 migration guide](docs/migration/v0.3.0.md) first, and review the [changelog](CHANGELOG.md) before upgrading.
 
 ---
 
@@ -148,6 +148,7 @@ Full example in [`exampleSite/config/_default/hugo.toml`](https://github.com/art
   showDate = true
   showAuthor = true
   showBreadCrumbs = true         # Breadcrumb trail — see Breadcrumbs below
+  breadcrumbHome = true          # Start the visible trail with Home
   showHomeTitle = false          # Render the home page title as its <h1>
   showShareButtons = false       # Social share buttons on single pages
   showCardLinkOverlay = false    # Whole-card click target
@@ -354,6 +355,16 @@ Turn it off site-wide or per page:
 The flag does both halves: it hides the visible trail **and** suppresses the
 `BreadcrumbList` JSON-LD, so the markup never claims navigation the page does
 not show.
+
+If your logo already links home, drop the Home crumb, site-wide or per page:
+
+```toml
+[params]
+  breadcrumbHome = false    # default true
+```
+
+`Home » Projects » Recipes` becomes `Projects » Recipes`. Only the visible trail
+changes: the `BreadcrumbList` JSON-LD still starts with Home.
 
 The JSON-LD is deliberately not identical to the visible trail — it carries the
 current page as a final `ListItem` with a `name` and **no `item`**. That is the

@@ -2,6 +2,12 @@
 
 All notable changes to the Ryder Hugo theme are documented in this file.
 
+## v0.5.4
+
+- **`breadcrumbHome = false` drops Home from the visible breadcrumb trail**,
+  site-wide or per page, for sites whose logo already links home. The default
+  is unchanged, and the `BreadcrumbList` JSON-LD keeps Home either way.
+
 ## v0.5.3
 
 - Move frame protection to the HTTP response headers for static hosts.
