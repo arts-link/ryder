@@ -2,7 +2,7 @@
 
 All notable changes to the Ryder Hugo theme are documented in this file.
 
-## Unreleased
+## v0.5.4
 
 - **`breadcrumbHome = false` drops Home from the visible breadcrumb trail**,
   site-wide or per page, for sites whose logo already links home. The default
