@@ -1,7 +1,7 @@
-{{- /* Home + ancestors only. The trail deliberately does NOT end in the current
-       page: that crumb was a self-link sitting directly above the <h1> saying
-       the same words, which is a wasted link and a duplicated heading rather
-       than navigation.
+{{- /* Home + ancestors only; breadcrumbHome = false drops the Home crumb. The
+       trail deliberately does NOT end in the current page: that crumb was a
+       self-link sitting directly above the <h1> saying the same words, which
+       is a wasted link and a duplicated heading rather than navigation.
 
        `gt (len .Ancestors) 1` is exactly "has a parent that is not home", so a
        top-level page (/docs/, /tags/) renders nothing at all instead of a
@@ -15,16 +15,23 @@
        The separator LEADS each ancestor rather than trailing it: trailing would
        leave a dangling `Home » Docs »` now that the current page is gone. It
        also sits outside the <a> and is aria-hidden, so it is no longer part of
-       every link's accessible name. */ -}}
+       every link's accessible name. The first crumb never gets one, so with
+       Home off the trail doesn't open on a stray ».
+
+       breadcrumbHome is visual only: head/schema.html keeps Home in the
+       BreadcrumbList either way. */ -}}
+{{ $showHome := .Param "breadcrumbHome" | default true }}
 {{ if gt (len .Ancestors) 1 }}
 <nav aria-label="breadcrumb" class="flex items-center justify-between pt-3">
   <ol class="flex space-x-2 ml-2">
+    {{ if $showHome }}
     <li>
       <a href="{{ .Site.Home.RelPermalink }}" class="text-md">Home</a>
     </li>
-    {{ range after 1 .Ancestors.Reverse }}
+    {{ end }}
+    {{ range $i, $_ := after 1 .Ancestors.Reverse }}
       <li>
-        <i class="text-base fa-solid fa-angles-right" aria-hidden="true"></i>
+        {{ if or $showHome $i }}<i class="text-base fa-solid fa-angles-right" aria-hidden="true"></i>{{ end }}
         <a href="{{ .RelPermalink }}" class="text-md">{{ .LinkTitle }}</a>
       </li>
     {{ end }}

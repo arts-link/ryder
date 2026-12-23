@@ -24,3 +24,5 @@ That last part is the change in v0.5.0. The trail used to close with a link to t
 **This page is the second row.** Its own child, [Three Levels Deep](three-levels-deep/), is the third — open it and the trail above grows by one.
 
 Turn the whole thing off with `showBreadCrumbs = false`, per site or per page. That also stops the matching `BreadcrumbList` JSON-LD, so the markup never claims a trail the page does not show.
+
+If your logo already links home, set `breadcrumbHome = false` to drop the Home crumb. [Trail Without Home](no-home/) shows the result.

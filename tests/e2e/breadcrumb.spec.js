@@ -98,3 +98,20 @@ test('showBreadCrumbs = false also suppresses the BreadcrumbList', async ({ page
   expect(types).toContain('BlogPosting')
   expect(types).not.toContain('BreadcrumbList')
 })
+
+// docs/breadcrumbs/no-home/ is another same-depth sibling, with
+// breadcrumbHome = false. The separator leads each crumb, so dropping Home must
+// also drop the first one or the trail opens on a stray ».
+test('breadcrumbHome = false starts the trail at the section, with no leading separator', async ({ page }) => {
+  await page.goto(`${BASE}/docs/breadcrumbs/no-home/`)
+  await expect(crumbNav(page).locator('a')).toHaveText(['Docs', 'Breadcrumbs'])
+  await expect(crumbNav(page).locator('.fa-angles-right')).toHaveCount(1)
+  await expect(crumbNav(page).locator('li').first().locator('.fa-angles-right')).toHaveCount(0)
+})
+
+test('breadcrumbHome = false leaves Home in the BreadcrumbList', async ({ page }) => {
+  await page.goto(`${BASE}/docs/breadcrumbs/no-home/`)
+  const raw = await page.locator('script[type="application/ld+json"]').allTextContents()
+  const list = raw.map((t) => JSON.parse(t)).find((d) => d['@type'] === 'BreadcrumbList')
+  expect(list.itemListElement.map((i) => i.name)).toEqual(['Home', 'Docs', 'Breadcrumbs', 'Trail Without Home'])
+})

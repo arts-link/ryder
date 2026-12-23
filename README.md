@@ -148,6 +148,7 @@ Full example in [`exampleSite/config/_default/hugo.toml`](https://github.com/art
   showDate = true
   showAuthor = true
   showBreadCrumbs = true         # Breadcrumb trail — see Breadcrumbs below
+  breadcrumbHome = true          # Start the visible trail with Home
   showHomeTitle = false          # Render the home page title as its <h1>
   showShareButtons = false       # Social share buttons on single pages
   showCardLinkOverlay = false    # Whole-card click target
@@ -354,6 +355,16 @@ Turn it off site-wide or per page:
 The flag does both halves: it hides the visible trail **and** suppresses the
 `BreadcrumbList` JSON-LD, so the markup never claims navigation the page does
 not show.
+
+If your logo already links home, drop the Home crumb, site-wide or per page:
+
+```toml
+[params]
+  breadcrumbHome = false    # default true
+```
+
+`Home » Projects » Recipes` becomes `Projects » Recipes`. Only the visible trail
+changes: the `BreadcrumbList` JSON-LD still starts with Home.
 
 The JSON-LD is deliberately not identical to the visible trail — it carries the
 current page as a final `ListItem` with a `name` and **no `item`**. That is the

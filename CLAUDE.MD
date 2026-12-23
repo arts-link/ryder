@@ -155,6 +155,7 @@ Partial translations exist for English (`en`), German (`de`), and French (`fr`) 
   showDate = true                # Show post dates
   showAuthor = true              # Show author on posts
   showBreadCrumbs = true         # Breadcrumb trail (see Breadcrumb Depth Rule below)
+  breadcrumbHome = true          # Start the visible trail with Home (JSON-LD always does)
   showHomeTitle = false          # Render the home page title as its <h1>
   titleShort = "..."             # Short <title> suffix; beats site.Title, loses to per-page sectionTitle
   showShareButtons = false       # Social share buttons on single pages
@@ -250,7 +251,10 @@ Three places carry that rule and **must stay in step**:
 3. `layouts/partials/head/schema.html` — gates the `BreadcrumbList`, so turning
    the trail off stops the markup claiming one
 
-The JSON-LD deliberately differs from the visible trail in one way: it keeps the
+`breadcrumbHome = false` drops the Home crumb from the visible trail only; the
+JSON-LD keeps it.
+
+The JSON-LD also deliberately keeps the
 current page as a final `ListItem` with a `name` and **no `item`**. That is the
 standard pattern and preserves Google's SERP breadcrumb. Ancestors use
 `.LinkTitle` to match the visible crumbs; the leaf uses `.Title` to match the

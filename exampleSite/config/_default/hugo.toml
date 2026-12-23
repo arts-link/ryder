@@ -34,6 +34,7 @@ themesDir= "../../"
   showDate = true 
   showAuthor = true 
   showBreadCrumbs = true # defaults to true
+  breadcrumbHome = true # defaults to true; false drops Home from the visible trail
   darkMode = "toggle" # "system" (default), "toggle", or "off"; showDarkToggle=true is a legacy alias for "toggle"
   showShareButtons = true # defaults to false
   showCardLinkOverlay = false # defaults to true
